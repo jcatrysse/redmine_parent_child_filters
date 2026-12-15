@@ -110,7 +110,7 @@ detect() {
 }
 
 expect_version() {
-  local label="$1" constraint="$2" want="$3" max="${4:-3.4}" got
+  local label="$1" constraint="$2" want="$3" max="${4:-4.0}" got
   checks=$((checks + 1))
   got="$(PCF_RUBY_MAX="$max" detect "$constraint")"
   if [ "$got" = "$want" ]; then
