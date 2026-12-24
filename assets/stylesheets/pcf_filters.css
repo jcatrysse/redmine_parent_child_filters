@@ -1,0 +1,2 @@
+/* "Add filter" is as wide as its longest filter name: keep it inside its place in the filter form. */
+.add-filter select { max-inline-size: 100%; }

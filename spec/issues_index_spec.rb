@@ -17,6 +17,15 @@ RSpec.describe 'issues index' do
     expect(session.response.body).to include(I18n.t(:label_filter_group_parent_child))
   end
 
+  # A select is as wide as its longest option, and this plugin adds long ones.
+  it 'keeps the filter dropdown inside the filter form' do
+    session.get '/issues'
+
+    expect(session.response.body).to match(%r{<link[^>]+plugin_assets/redmine_parent_child_filters/pcf_filters[^>]+\.css})
+    css = File.read(File.expand_path('../assets/stylesheets/pcf_filters.css', __dir__))
+    expect(css).to match(/^\.add-filter select \{ max-inline-size: 100%; \}$/)
+  end
+
   it 'applies a plugin filter from the query string' do
     session.get '/issues', :params => {
       :set_filter => 1,

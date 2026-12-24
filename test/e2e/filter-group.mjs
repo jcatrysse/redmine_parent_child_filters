@@ -33,6 +33,8 @@ for (const user of ['manager', 'reporter', 'outsider']) {
   for (const label of ['Root: Tracker', 'Subtasks (any): Status', 'Has a parent or a subtask', 'Parent task (level): Tracker']) {
     if (!options.includes(label)) t.problems.push(`${user}: "${label}" missing from the group`);
   }
+  const outside = await t.page.locator('#add_filter_select').evaluate(s => Math.ceil(s.getBoundingClientRect().right - s.closest('.add-filter').getBoundingClientRect().right));
+  if (outside > 0) t.problems.push(`${user}: the dropdown is ${outside} px wider than its place in the filter form`);
   // The people and project filters are not in the hierarchy group.
   const all = await t.page.locator('#add_filter_select option').evaluateAll(os => os.map(o => o.textContent.trim()));
   for (const label of ['Assignee, author or watcher', 'Mentioned or linked', 'Project (History)', 'Project (Original)']) {

@@ -28,6 +28,10 @@ Redmine 7. No migration; upgrading is replacing the folder and restarting.
   description names someone. Both now use the assignee and the description only
   while the query offers Redmine's own filter on them; without such a plugin
   nothing changes.
+* **The "Add filter" dropdown stays inside the filter form.** It is as wide as its
+  longest filter name, and the names of the people filters pushed it under the
+  sidebar. A small stylesheet (`pcf_filters.css`, loaded in the page head) limits it
+  to its own place; the open list still shows the names in full.
 * `.codex` scripts: the Ruby version now respects the Gemfile's lower bound. The
   bound was never read from a real Gemfile line.
 * `redmine_clone.sh` no longer copies the checkout into itself when `REDMINE_DIR`
