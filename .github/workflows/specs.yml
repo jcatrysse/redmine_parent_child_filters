@@ -61,7 +61,7 @@ jobs:
       # images — and a MariaDB job failed when Docker Hub timed out on the
       # PostgreSQL image it was never going to use. One job, one database.
       - name: Start ${{ matrix.db }}
-        run: ./.codex/start_database.sh ${{ matrix.db }}
+        run: ./.codex/start_database.sh "$PCF_DB"
 
       - name: Install client libraries
         run: |
