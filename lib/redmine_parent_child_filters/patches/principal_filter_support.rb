@@ -62,7 +62,7 @@ module RedmineParentChildFilters
         # assigned_to_id is nullable, and NULL IN (...) is UNKNOWN rather than
         # false, which would swallow unassigned issues under a NOT.
         assignee = "(#{Issue.table_name}.assigned_to_id IS NOT NULL AND #{Issue.table_name}.assigned_to_id IN (#{list}))"
-        legs << assignee if pcf_core_filter_offered?('assigned_to_id')
+        legs << pcf_where_shown('assigned_to_id', assignee) if pcf_core_filter_offered?('assigned_to_id')
         # Redmine's own watcher condition, so that watchers of other users stay
         # behind the view_issue_watchers permission.
         legs << sql_for_watcher_id_field('watcher_id', '=', ids.map(&:to_s))
@@ -75,6 +75,17 @@ module RedmineParentChildFilters
       # than answer what the user can no longer ask directly.
       def pcf_core_filter_offered?(name)
         available_filters.key?(name)
+      end
+
+      # The condition, limited to the issues whose field the user may see. A query
+      # over several projects offers the filter as soon as one of them shows the
+      # field, and redmine_issue_field_visibility then decides per project, as it
+      # does for Redmine's own filter. Always '=', because "is not" negates the
+      # whole group. Without that plugin the condition is returned as it is.
+      def pcf_where_shown(field, condition)
+        return condition unless defined?(::RedmineIssueFieldVisibility) && ::RedmineIssueFieldVisibility.respond_to?(:limit_filter)
+
+        ::RedmineIssueFieldVisibility.limit_filter(condition, '=', field)
       end
 
       def pcf_no_principal_condition(operator)

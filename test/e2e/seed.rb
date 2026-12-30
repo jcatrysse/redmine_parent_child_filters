@@ -47,6 +47,16 @@ reporter_role = Role.find_by(name: 'Reporter')
 Member.create!(principal: manager, project: history, roles: [full]) unless Member.where(user_id: manager.id, project_id: history.id).exists?
 Member.create!(principal: reporter, project: history, roles: [reporter_role]) if reporter_role && !Member.where(user_id: reporter.id, project_id: history.id).exists?
 
+# A role per project, so that a field can be hidden in one project and shown in
+# the other (hidden-fields.mjs).
+mixed = User.find_by(login: 'pcf-mixed') || User.new(firstname: 'Mixed', lastname: 'PCF', mail: 'pcf-mixed@example.net')
+mixed.login = 'pcf-mixed'
+mixed.password = mixed.password_confirmation = ENV['RMP_USER_PASSWORD'] || ENV['RMP_ADMIN_PASSWORD'] || 'Redmine7Test!'
+mixed.save!
+{ project => reporter_role, private_project => full }.each do |prj, role|
+  Member.create!(principal: mixed, project: prj, roles: [role]) if role && !Member.where(user_id: mixed.id, project_id: prj.id).exists?
+end
+
 def pcf_tracker(name)
   Tracker.find_by!(name: name)
 end
@@ -76,6 +86,8 @@ pcf_issue('PCF Standalone', project: project, tracker: 'Support')
 
 hidden_parent = pcf_issue('PCF Parent of hidden', project: project, tracker: 'Feature')
 pcf_issue('PCF Hidden child', project: private_project, tracker: 'Bug', parent: hidden_parent)
+
+pcf_issue('Assigned in private', project: private_project, tracker: 'Support', attrs: { assigned_to: manager })
 
 mention = pcf_issue('PCF Mention', project: project, tracker: 'Support',
                                    attrs: { description: 'Ask @reporter about this.' })

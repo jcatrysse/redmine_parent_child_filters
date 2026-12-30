@@ -26,8 +26,9 @@ Redmine 7. No migration; upgrading is replacing the folder and restarting.
   on the assignee, and the mention filters still searched the description, so
   such a user could find out who an issue is assigned to, or whether its
   description names someone. Both now use the assignee and the description only
-  while the query offers Redmine's own filter on them; without such a plugin
-  nothing changes.
+  while the query offers Redmine's own filter on them, and in a list over several
+  projects only for the projects where redmine_issue_field_visibility shows them;
+  without such a plugin nothing changes.
 * **The "Add filter" dropdown stays inside the filter form.** It is as wide as its
   longest filter name, and the names of the people filters pushed it under the
   sidebar. A small stylesheet (`pcf_filters.css`, loaded in the page head) limits it

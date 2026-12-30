@@ -128,10 +128,10 @@ module RedmineParentChildFilters
           return if logins.empty? && user_ids.empty?
 
           # Not when a plugin hides the description from this user; see
-          # pcf_core_filter_offered?.
+          # pcf_core_filter_offered? and pcf_where_shown.
           description =
             if pcf_core_filter_offered?('description')
-              pcf_mention_match(logins, user_ids, "#{Issue.table_name}.description")
+              pcf_where_shown('description', pcf_mention_match(logins, user_ids, "#{Issue.table_name}.description"))
             else
               '1=0'
             end

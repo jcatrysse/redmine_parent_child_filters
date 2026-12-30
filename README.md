@@ -224,7 +224,9 @@ uses for its watcher filter. "is not" negates the whole group, so it means
 role, such as redmine_issue_field_visibility, removes Redmine's filter on it. The
 people filters follow: without the *Assignee* filter, `involved` and
 `involved_or_mentioned` leave the assignee out; without the *Description* filter,
-the mention filters search the notes only.
+the mention filters search the notes only. Where redmine_issue_field_visibility
+hides a field in some projects only, a list over several projects leaves it out in
+those projects and uses it in the others.
 
 ## Project history
 

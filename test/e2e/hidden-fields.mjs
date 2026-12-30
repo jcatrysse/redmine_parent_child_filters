@@ -69,6 +69,20 @@ if (await t.page.locator('table.issues td.subject', { hasText: 'E2E assigned iss
 await pcf.filtered(t, 'after-mention', 'Description hidden: as reporter, "Mentioned or linked" is << me >> no longer finds PCF Mention, whose mention is in the description.',
   P, [['mentioned_id', '=', ['me']]], { exclude: ['PCF Mention'] });
 
+// A role that hides them in e2e-project and another that shows them in
+// e2e-private: over all projects, the filter answers for the second only.
+await t.login('pcf-mixed');
+for (const [op, inPrivate] of [['=', true], ['!', false]]) {
+  await pcf.filtered(t, inPrivate ? 'mixed-is' : 'mixed-is-not', `Hidden in E2E project, shown in E2E private: over all projects, "Assignee, author or watcher" ${inPrivate ? 'is manager finds the issue in E2E private only' : 'is not manager keeps the issue in E2E project'}.`,
+    null, [['involved_id', op, [users.manager]]], {});
+  for (const [subject, listed] of [['E2E assigned issue', !inPrivate], ['Assigned in private', inPrivate]]) {
+    const found = await t.page.locator('table.issues td.subject', { hasText: subject }).count() > 0;
+    if (found !== listed) t.problems.push(`mixed, involved ${op} manager: "${subject}" ${found ? 'listed' : 'missing'}`);
+  }
+}
+await pcf.filtered(t, 'mixed-mention', 'Over all projects, "Mentioned or linked" is reporter does not find PCF Mention: its description is hidden there.',
+  null, [['mentioned_id', '=', [users.reporter]]], { exclude: ['PCF Mention'] });
+
 // Manager has another role, from which nothing is hidden: unchanged.
 await t.login('manager');
 await pcf.filtered(t, 'manager-unchanged', 'Manager (role E2E full, nothing hidden): "Mentioned or linked" is reporter still finds PCF Mention.',
