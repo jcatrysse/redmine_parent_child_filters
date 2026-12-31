@@ -439,8 +439,13 @@ module RedmineParentChildFilters
           when 'ev', '!ev', 'cf'
             # Redmine builds the journal lookup correlated on <table>.id and
             # already excludes journals the user may not read, so it can be
-            # reused as-is for a related issue. "has never been" is expressed by
-            # the quantifier, like every other negation here.
+            # reused for a related issue. "has never been" is expressed by the
+            # quantifier, like every other negation here.
+            #
+            # Which journals those are depends on the project, and Redmine names
+            # the projects table for that: left alone, it would be the project of
+            # the listed issue instead of the one of the relative, and the
+            # database would run the whole subquery again for every issue.
             #
             # Redmine 5.0 has no history operators at all: sql_for_field raises
             # QueryError for them. A value can still arrive from a hand written
@@ -448,7 +453,9 @@ module RedmineParentChildFilters
             return unless pcf_history_operators_supported?
             return if Array(values).reject(&:blank?).empty?
 
-            "(#{sql_for_field('status_id', operator.delete_prefix('!'), Array(values), table, 'status_id')})"
+            sql = sql_for_field('status_id', operator.delete_prefix('!'), Array(values), table, 'status_id')
+            sql = sql.gsub(/\b#{Project.table_name}\b/, "#{table}_projects") unless table == Issue.table_name
+            "(#{sql})"
           end
         end
 
@@ -631,7 +638,7 @@ module RedmineParentChildFilters
             " WHERE child.root_id IS NOT NULL AND #{pcf_visible_condition('child')}" \
             " AND #{pcf_visible_condition('parent')}" \
             " AND #{builder.call('parent')}"
-          "#{parent_match} UNION #{pcf_standalone_subquery(builder)}"
+          pcf_union_subquery(parent_match, pcf_standalone_subquery(builder))
         end
 
         # Trees holding an issue with a matching child, plus standalone issues.
@@ -647,7 +654,13 @@ module RedmineParentChildFilters
             " AND EXISTS (SELECT 1 FROM #{Issue.table_name} child" \
             " #{pcf_visible_join('child')} WHERE child.parent_id = parent.id" \
             " AND #{pcf_visible_condition('child')} AND #{builder.call('child')})"
-          "#{child_match} UNION #{pcf_standalone_subquery(builder)}"
+          pcf_union_subquery(child_match, pcf_standalone_subquery(builder))
+        end
+
+        # Both sets of trees as one. Wrapped, because MySQL runs a UNION that stands
+        # directly inside NOT IN again for every issue in the list.
+        def pcf_union_subquery(first, second)
+          "SELECT trees.root_id FROM (#{first} UNION #{second}) trees"
         end
 
         # An issue with no relatives, as this user sees it: no visible parent and no

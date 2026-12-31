@@ -29,6 +29,15 @@ Redmine 7. No migration; upgrading is replacing the folder and restarting.
   while the query offers Redmine's own filter on them, and in a list over several
   projects only for the projects where redmine_issue_field_visibility shows them;
   without such a plugin nothing changes.
+* **The history operators on the status filters check private notes in the right
+  project, and finish on a large installation.** *Has been*, *has never been* and
+  *changed from* on the status of a root, parent, subtask or tree tested the
+  permission to read private notes in the project of the listed issue instead of
+  the project of the relative. It also made PostgreSQL look up the trees again for
+  every issue: on 24 000 issues *Root task* and the *Tree* status filters did not
+  finish within 20 seconds, and now take less than one.
+* **"is not" and "has never been" on *Tree / Parent task* and *Tree / Subtasks*
+  finish on MySQL.** MySQL ran their subquery again for every issue in the list.
 * **The "Add filter" dropdown stays inside the filter form.** It is as wide as its
   longest filter name, and the names of the people filters pushed it under the
   sidebar. A small stylesheet (`pcf_filters.css`, loaded in the page head) limits it
