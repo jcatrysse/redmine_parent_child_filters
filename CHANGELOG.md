@@ -36,6 +36,11 @@ Redmine 7. No migration; upgrading is replacing the folder and restarting.
   the project of the relative. It also made PostgreSQL look up the trees again for
   every issue: on 24 000 issues *Root task* and the *Tree* status filters did not
   finish within 20 seconds, and now take less than one.
+* **The history operators on the status filters are as fast for a member as for an
+  administrator.** For a user without the permission to read private notes,
+  PostgreSQL took the lookup for so expensive that it spent a second or more on
+  compiling the query (JIT). The history is now looked up once, as a set: on 20 000
+  issues *Tree / Subtasks* goes from 1.4 to 0.1 seconds. The answers are the same.
 * **"is not" and "has never been" on *Tree / Parent task* and *Tree / Subtasks*
   finish on MySQL.** MySQL ran their subquery again for every issue in the list.
 * **The "Add filter" dropdown stays inside the filter form.** It is as wide as its

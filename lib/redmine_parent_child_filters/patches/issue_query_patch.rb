@@ -437,15 +437,8 @@ module RedmineParentChildFilters
           when 'c'
             "#{table}.status_id IN (SELECT id FROM #{IssueStatus.table_name} WHERE is_closed = #{self.class.connection.quoted_true})"
           when 'ev', '!ev', 'cf'
-            # Redmine builds the journal lookup correlated on <table>.id and
-            # already excludes journals the user may not read, so it can be
-            # reused for a related issue. "has never been" is expressed by the
-            # quantifier, like every other negation here.
-            #
-            # Which journals those are depends on the project, and Redmine names
-            # the projects table for that: left alone, it would be the project of
-            # the listed issue instead of the one of the relative, and the
-            # database would run the whole subquery again for every issue.
+            # "has never been" is expressed by the quantifier, like every other
+            # negation here.
             #
             # Redmine 5.0 has no history operators at all: sql_for_field raises
             # QueryError for them. A value can still arrive from a hand written
@@ -453,10 +446,29 @@ module RedmineParentChildFilters
             return unless pcf_history_operators_supported?
             return if Array(values).reject(&:blank?).empty?
 
-            sql = sql_for_field('status_id', operator.delete_prefix('!'), Array(values), table, 'status_id')
-            sql = sql.gsub(/\b#{Project.table_name}\b/, "#{table}_projects") unless table == Issue.table_name
-            "(#{sql})"
+            "#{table}.id IN (#{pcf_status_history_subquery(operator, Array(values))})"
           end
+        end
+
+        # The issues that were changed from one of these statuses, for "has been"
+        # with the ones that have it now.
+        #
+        # Redmine builds the journal lookup and leaves out the journals the user
+        # may not read. That depends on the project, and Redmine names the projects
+        # table for it, so it is rewritten to the project of the issue looked at.
+        #
+        # A set of its own, with the current status as a UNION: Redmine's "EXISTS
+        # (journals) OR status" is estimated by PostgreSQL as one lookup per issue,
+        # which makes it spend a second on compiling a query that runs in a tenth.
+        def pcf_status_history_subquery(operator, values)
+          changed = sql_for_field('status_id', 'cf', values, 'history', 'status_id')
+                    .gsub(/\b#{Project.table_name}\b/, 'history_projects')
+          sets = ["SELECT DISTINCT history.id FROM #{Issue.table_name} history #{pcf_visible_join('history')} WHERE #{changed}"]
+          unless operator == 'cf'
+            current = sql_for_field('status_id', '=', values, 'history', 'status_id')
+            sets << "SELECT history.id FROM #{Issue.table_name} history WHERE #{current}"
+          end
+          "SELECT statuses.id FROM (#{sets.join(' UNION ')}) statuses"
         end
 
         # A tracker filter and a status filter over the same set of relatives

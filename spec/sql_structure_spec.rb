@@ -16,16 +16,17 @@ RSpec.describe 'the shape of the generated SQL' do
   # nothing else knows about.
   # solo, tparent and tchild belong to the structural filters: "has no relatives"
   # and "has a parent or a child" are answered by testing for a *visible* relative,
-  # which needs an alias of its own on each side.
+  # which needs an alias of its own on each side. history is the set of issues that
+  # had a status.
   KNOWN_ISSUE_ALIASES = (
     %w[parent child ancestor descendant root tree subtasks ct
-       solo tparent tchild] +
+       solo tparent tchild history] +
     (1..RedmineParentChildFilters::MAX_DEPTH).map { |i| "parent#{i}" }
   ).freeze
 
   KNOWN_PROJECT_ALIASES = (
     %w[parent child ancestor descendant root tree
-       solo tparent tchild] +
+       solo tparent tchild history] +
     (1..RedmineParentChildFilters::MAX_DEPTH).map { |i| "parent#{i}" }
   ).map { |name| "#{name}_projects" }.freeze
 
